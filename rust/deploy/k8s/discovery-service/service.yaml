@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-service
+  namespace: pecai
+spec:
+  selector:
+    app.kubernetes.io/name: discovery-service
+  ports:
+    - name: http
+      port: 9494
+      targetPort: 9494

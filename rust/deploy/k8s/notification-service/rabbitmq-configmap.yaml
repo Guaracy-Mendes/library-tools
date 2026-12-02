@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notification-rabbitmq-config
+  namespace: pecai
+data:
+  rabbitmq.conf: |
+    listeners.tcp.default = 5672
+    management.tcp.port = 15672
+    management.load_definitions = /etc/rabbitmq/definitions.json
+    default_queue_type = quorum
+    consumer_timeout = 1800000
+  definitions.json: |
+    {
+      "vhosts": [{"name": "/"}],
+      "exchanges": [
+        {"name": "message_topic", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+        {"name": "logging_topic", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+        {"name": "chat_topic", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+        {"name": "event_topic", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+        {"name": "message_topic.retry", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+        {"name": "message_topic.dlx", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
+      ],
+      "queues": [
+        {"name": "notification.message.v1", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum", "x-dead-letter-exchange": "message_topic.dlx"}},
+        {"name": "notification.logging.v1", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}},
+        {"name": "notification.message.retry.120s", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-message-ttl": 120000, "x-dead-letter-exchange": "message_topic", "x-dead-letter-routing-key": "notification.send.retry"}},
+        {"name": "notification.message.dead.v1", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}}
+      ],
+      "bindings": [
+        {"source": "message_topic", "vhost": "/", "destination": "notification.message.v1", "destination_type": "queue", "routing_key": "notification.send.#", "arguments": {}},
+        {"source": "logging_topic", "vhost": "/", "destination": "notification.logging.v1", "destination_type": "queue", "routing_key": "#", "arguments": {}},
+        {"source": "message_topic.retry", "vhost": "/", "destination": "notification.message.retry.120s", "destination_type": "queue", "routing_key": "retry", "arguments": {}},
+        {"source": "message_topic.dlx", "vhost": "/", "destination": "notification.message.dead.v1", "destination_type": "queue", "routing_key": "#", "arguments": {}}
+      ]
+    }

@@ -1,0 +1,15 @@
+FROM docker.io/library/rust:1.96.0-bookworm AS builder
+WORKDIR /workspace
+COPY . .
+RUN cargo build --locked --release --workspace
+
+FROM docker.io/library/debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app app
+COPY --from=builder /workspace/target/release/configuration-service /usr/local/bin/configuration-service
+USER 10001:10001
+EXPOSE 9393
+ENTRYPOINT ["/usr/local/bin/configuration-service"]

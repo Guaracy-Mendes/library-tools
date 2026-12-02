@@ -1,0 +1,135 @@
+openapi: 3.1.0
+info:
+  title: Peç.ai Notification Service API
+  version: 1.0.0
+  description: RabbitMQ-backed notification delivery and logging service.
+servers:
+  - url: http://localhost:9292
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Fetch service health status
+      responses:
+        '200':
+          description: Service is ready
+  /health/live:
+    get:
+      operationId: getLiveness
+      responses:
+        '200':
+          description: Process is alive
+  /health/ready:
+    get:
+      operationId: getReadiness
+      responses:
+        '200':
+          description: Dependencies are ready
+  /metrics:
+    get:
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Prometheus metrics
+  /notifications:
+    post:
+      operationId: queueNotification
+      summary: Queue a notification for delivery
+      security:
+        - InternalToken: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationMessage'
+      responses:
+        '202':
+          description: Notification queued
+        '401':
+          description: Invalid internal token
+  /notifications/{id}:
+    get:
+      operationId: getNotificationDelivery
+      security:
+        - InternalToken: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Notification delivery status
+        '404':
+          description: Notification not found
+components:
+  securitySchemes:
+    InternalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+  parameters:
+    TenantId:
+      name: X-Tenant-ID
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      schema:
+        type: string
+  schemas:
+    NotificationMessage:
+      type: object
+      required:
+        - id
+        - tenantId
+        - channel
+        - recipient
+        - templateKey
+        - body
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          enum: [SMS, EMAIL, WHATSAPP]
+        recipient:
+          type: string
+        templateKey:
+          type: string
+        locale:
+          type: string
+          enum: [pt-BR, en, es-MX]
+        subject:
+          type: [string, 'null']
+        body:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        correlationId:
+          type: [string, 'null']
+          format: uuid
+        causationId:
+          type: [string, 'null']
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time

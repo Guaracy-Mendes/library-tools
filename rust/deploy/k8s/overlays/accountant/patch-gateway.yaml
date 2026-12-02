@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-service
+  namespace: pecai
+data:
+  ROUTES_CONFIG_PATH: /etc/accountant/gateway/routes.yaml
+  KEYCLOAK_INTERNAL_URL: http://iam-service:9191
+  KEYCLOAK_ISSUER: http://localhost:9191/realms/accountant
+  KEYCLOAK_REALM: accountant
+  JWT_AUDIENCE: accountant-api
+  routes.yaml: |
+    routes:
+      - id: iam
+        pathPrefix: /auth
+        upstream: http://iam-service:9191
+        allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        authentication: OPTIONAL
+        requireTenant: false
+        cache: { enabled: false }
+        retry: { methods: [GET, HEAD, OPTIONS], maxAttempts: 3 }
+        requestHeaders: { x-accountant-gateway: gateway-service }
+        responseHeaders: { x-content-type-options: nosniff }
+        removeRequestHeaders: []
+      - id: cadastros
+        pathPrefix: /api/v1/cadastros
+        upstream: http://cadastros-service:8080
+        allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        authentication: REQUIRED
+        requireTenant: true
+        cache: { enabled: false }
+        retry: { methods: [GET, HEAD, OPTIONS], maxAttempts: 3 }
+        requestHeaders: { x-accountant-gateway: gateway-service }
+        responseHeaders: { x-content-type-options: nosniff }
+        removeRequestHeaders: []
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-service
+  namespace: pecai
+spec:
+  template:
+    spec:
+      containers:
+        - name: gateway-service
+          volumeMounts:
+            - name: routes
+              mountPath: /etc/accountant/gateway/routes.yaml
+              subPath: routes.yaml
+              readOnly: true

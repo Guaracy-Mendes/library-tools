@@ -1,0 +1,13 @@
+service:
+  name: "Notification service"
+health:
+  up: "Service is available."
+notification:
+  queued: "Notification queued."
+  delivered: "Notification delivered."
+  retrying: "Temporary failure. Delivery will be retried in two minutes."
+  failed: "The notification could not be delivered after three attempts."
+errors:
+  unauthorized: "Unauthorized access."
+  rate_limited: "Request rate limit exceeded."
+  internal: "Internal service error."

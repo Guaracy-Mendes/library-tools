@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-service
+  namespace: pecai
+data:
+  SERVICE_HOST: "0.0.0.0"
+  SERVICE_PORT: "9595"
+  ROUTES_CONFIG_PATH: "/etc/pecai/gateway/routes.yaml"
+  REQUEST_TIMEOUT_SECONDS: "30"
+  UPSTREAM_CONNECT_TIMEOUT_SECONDS: "3"
+  UPSTREAM_TIMEOUT_SECONDS: "20"
+  UPSTREAM_MAX_RETRIES: "3"
+  UPSTREAM_RETRY_BASE_DELAY_MS: "150"
+  CIRCUIT_FAILURE_THRESHOLD: "5"
+  CIRCUIT_OPEN_SECONDS: "30"
+  RATE_LIMIT_REQUESTS: "120"
+  RATE_LIMIT_WINDOW_SECONDS: "60"
+  CACHE_MAX_ENTRIES: "10000"
+  CACHE_TTL_SECONDS: "30"
+  MAX_REQUEST_BODY_BYTES: "10485760"
+  TRUST_X_FORWARDED_FOR: "false"
+  KEYCLOAK_INTERNAL_URL: "http://iam-service:9191"
+  KEYCLOAK_ISSUER: "http://localhost:9191/realms/pecai"
+  KEYCLOAK_REALM: "pecai"
+  JWT_AUDIENCE: "iam-api"
+  RUST_LOG: "gateway_service=info,tower_http=info"
+  routes.yaml: |
+    routes:
+      - id: iam
+        pathPrefix: /auth
+        upstream: http://iam-service:9191
+        stripPrefix: false
+        upstreamPathPrefix: ""
+        allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        authentication: OPTIONAL
+        requireTenant: false
+        cache: { enabled: false }
+        retry: { methods: [GET, HEAD, OPTIONS], maxAttempts: 3 }
+        requestHeaders: { x-pecai-gateway: gateway-service }
+        responseHeaders: { x-content-type-options: nosniff }
+        removeRequestHeaders: []
+      - id: catalog
+        pathPrefix: /api/catalog
+        upstream: http://catalog-service:10050
+        stripPrefix: true
+        upstreamPathPrefix: /catalog
+        allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        authentication: OPTIONAL
+        requireTenant: true
+        cache:
+          enabled: true
+          methods: [GET, HEAD]
+          ttlSeconds: 60
+          varyHeaders: [accept, accept-language, x-tenant-id, authorization]
+        retry: { methods: [GET, HEAD, OPTIONS, PUT, DELETE], maxAttempts: 3 }
+        requestHeaders: { x-pecai-gateway: gateway-service }
+        responseHeaders: { x-content-type-options: nosniff }
+        removeRequestHeaders: []
+      - id: pricing
+        pathPrefix: /api/pricing
+        upstream: http://pricing-promotion-service:10070
+        stripPrefix: true
+        upstreamPathPrefix: /pricing
+        allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        authentication: OPTIONAL
+        requireTenant: true
+        cache: { enabled: true, methods: [GET, HEAD], ttlSeconds: 30, varyHeaders: [accept-language, x-tenant-id, authorization] }
+        retry: { methods: [GET, HEAD, OPTIONS], maxAttempts: 3 }
+        requestHeaders: { x-pecai-gateway: gateway-service }
+        responseHeaders: { x-content-type-options: nosniff }
+        removeRequestHeaders: []
+      - id: warehouse
+        pathPrefix: /api/warehouse
+        upstream: http://warehouse-service:10060
+        stripPrefix: true
+        upstreamPathPrefix: /warehouse
+        allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        authentication: REQUIRED
+        requireTenant: true
+        cache: { enabled: false }
+        retry: { methods: [GET, HEAD, OPTIONS], maxAttempts: 3 }
+        requestHeaders: { x-pecai-gateway: gateway-service }
+        responseHeaders: { x-content-type-options: nosniff }
+        removeRequestHeaders: []

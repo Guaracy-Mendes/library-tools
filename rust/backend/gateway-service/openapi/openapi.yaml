@@ -1,0 +1,75 @@
+openapi: 3.1.0
+info:
+  title: Peç.ai Gateway Service API
+  version: 1.0.0
+  description: HTTP entry point, reverse proxy, filtering, transformation, rate limiting and Moka caching.
+servers:
+  - url: http://localhost:9595
+paths:
+  /health:
+    get:
+      operationId: gatewayHealth
+      responses:
+        '200': { description: Gateway liveness }
+  /ready:
+    get:
+      operationId: gatewayReadiness
+      responses:
+        '200': { description: Gateway readiness }
+  /metrics:
+    get:
+      operationId: gatewayMetrics
+      responses:
+        '200': { description: Prometheus metrics }
+  /gateway/routes:
+    get:
+      operationId: listGatewayRoutes
+      parameters: [ { $ref: '#/components/parameters/AdminKey' } ]
+      responses:
+        '200': { description: Configured gateway routes }
+    post:
+      operationId: reloadGatewayRoutes
+      parameters: [ { $ref: '#/components/parameters/AdminKey' } ]
+      responses:
+        '200': { description: Route table reloaded }
+  /gateway/cache:
+    delete:
+      operationId: clearGatewayCache
+      parameters: [ { $ref: '#/components/parameters/AdminKey' } ]
+      responses:
+        '204': { description: Cache cleared }
+  /{proxyPath}:
+    parameters:
+      - name: proxyPath
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: proxyGet
+      responses:
+        '200': { description: Proxied response }
+        '502': { description: Upstream unavailable }
+        '504': { description: Upstream timeout }
+    post:
+      operationId: proxyPost
+      responses:
+        '200': { description: Proxied response }
+    put:
+      operationId: proxyPut
+      responses:
+        '200': { description: Proxied response }
+    patch:
+      operationId: proxyPatch
+      responses:
+        '200': { description: Proxied response }
+    delete:
+      operationId: proxyDelete
+      responses:
+        '200': { description: Proxied response }
+components:
+  parameters:
+    AdminKey:
+      name: X-Gateway-Admin-Key
+      in: header
+      required: true
+      schema: { type: string }

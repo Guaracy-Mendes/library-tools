@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: configuration-service
+  namespace: pecai
+  labels:
+    app.kubernetes.io/name: configuration-service
+    app.kubernetes.io/part-of: pecai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: configuration-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: configuration-service
+        app.kubernetes.io/part-of: pecai
+    spec:
+      serviceAccountName: configuration-service
+      containers:
+        - name: configuration-service
+          image: localhost/pecai/configuration-service:1.0.0-a1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9393
+              name: http
+          envFrom:
+            - configMapRef:
+                name: configuration-service
+            - secretRef:
+                name: configuration-service
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+        - name: postgres
+          image: docker.io/library/postgres:17-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: configuration-service
+                  key: POSTGRES_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: configuration-service
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: configuration-service
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: configuration-postgres-data

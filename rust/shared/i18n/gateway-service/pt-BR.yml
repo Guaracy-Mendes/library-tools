@@ -1,0 +1,10 @@
+errors:
+  route_not_found: "Nenhuma rota foi encontrada para a requisição"
+  method_not_allowed: "O método HTTP não é permitido para esta rota"
+  authentication_required: "Autenticação obrigatória"
+  tenant_required: "O cabeçalho X-Tenant-ID é obrigatório"
+  payload_too_large: "O corpo da requisição excede o limite permitido"
+  circuit_open: "O serviço de destino está temporariamente indisponível"
+  upstream_timeout: "O serviço de destino excedeu o tempo limite"
+  upstream_unavailable: "Não foi possível acessar o serviço de destino"
+  internal: "Erro interno do gateway"

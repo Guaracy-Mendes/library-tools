@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: configuration-service
+  namespace: pecai
+spec:
+  selector:
+    app.kubernetes.io/name: configuration-service
+  ports:
+    - name: http
+      port: 9393
+      targetPort: 9393
+    - name: postgres
+      port: 5432
+      targetPort: 5432

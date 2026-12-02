@@ -1,0 +1,15 @@
+error:
+  unauthorized: "Authentication is required or the token is invalid."
+  forbidden: "You are not allowed to perform this operation."
+  not-found: "The requested resource was not found."
+  conflict: "The operation conflicts with an existing resource."
+  validation: "The supplied data is invalid."
+  rate-limited: "Too many attempts. Wait before trying again."
+  upstream-unavailable: "The identity provider is temporarily unavailable."
+  upstream: "The identity provider communication failed."
+  database: "The identity data store could not be accessed."
+  internal: "The identity service failed internally."
+message:
+  user-created: "User created successfully."
+  password-reset-requested: "Password recovery was requested."
+  password-changed: "Password changed successfully."

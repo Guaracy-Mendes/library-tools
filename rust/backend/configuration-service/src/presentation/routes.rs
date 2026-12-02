@@ -1,0 +1,269 @@
+use crate::{
+    domain::configuration_property::{ConfigurationResponse, CreateConfigurationRequest},
+    error::AppError,
+    state::AppState,
+};
+use axum::{
+    extract::{Path, Request, State},
+    http::{header::ACCEPT_LANGUAGE, HeaderMap, StatusCode},
+    middleware::Next,
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Extension, Json, Router,
+};
+use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use tower::ServiceBuilder;
+use tower_http::{request_id::MakeRequestUuid, trace::TraceLayer, ServiceBuilderExt};
+use uuid::Uuid;
+
+#[derive(Debug, Clone)]
+pub struct RequestContext {
+    pub user_id: Uuid,
+    pub tenant_id: Uuid,
+    pub roles: HashSet<String>,
+    pub locale: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Claims {
+    sub: String,
+    #[serde(rename = "tenantId")]
+    tenant_id: Option<String>,
+    #[serde(default)]
+    roles: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct DataEnvelope<T> {
+    data: T,
+    meta: Meta,
+    errors: Vec<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize)]
+struct Meta {
+    total: usize,
+    page: usize,
+    limit: usize,
+}
+
+impl<T> DataEnvelope<T> {
+    fn one(data: T) -> Self {
+        Self {
+            data,
+            meta: Meta {
+                total: 1,
+                page: 1,
+                limit: 1,
+            },
+            errors: vec![],
+        }
+    }
+}
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .route("/config", post(create_or_update))
+        .route("/config/{key}", get(get_config).delete(delete_config))
+        .route("/health", get(health))
+        .route("/ready", get(ready))
+        .route("/metrics", get(metrics))
+        .layer(
+            ServiceBuilder::new()
+                .set_x_request_id(MakeRequestUuid)
+                .layer(TraceLayer::new_for_http()),
+        )
+        .with_state(state)
+}
+
+async fn get_config(
+    State(state): State<AppState>,
+    Extension(context): Extension<RequestContext>,
+    Path(key): Path<String>,
+) -> Result<Json<DataEnvelope<ConfigurationResponse>>, AppError> {
+    authorize(
+        &context,
+        &[
+            "ADMIN",
+            "TENANTADMIN",
+            "DOCTOR",
+            "ASSISTANT",
+            "GUARDIAN",
+            "RECEPTIONIST",
+        ],
+    )?;
+
+    let response = state.service.get(context.tenant_id, &key).await?;
+    Ok(Json(DataEnvelope::one(response)))
+}
+
+async fn create_or_update(
+    State(state): State<AppState>,
+    Extension(context): Extension<RequestContext>,
+    Json(request): Json<CreateConfigurationRequest>,
+) -> Result<(StatusCode, Json<DataEnvelope<ConfigurationResponse>>), AppError> {
+    authorize(&context, &["ADMIN", "TENANTADMIN"])?;
+    let response = state
+        .service
+        .create_or_update(context.tenant_id, context.user_id, request)
+        .await?;
+    Ok((StatusCode::CREATED, Json(DataEnvelope::one(response))))
+}
+
+async fn delete_config(
+    State(state): State<AppState>,
+    Extension(context): Extension<RequestContext>,
+    Path(key): Path<String>,
+) -> Result<StatusCode, AppError> {
+    authorize(&context, &["ADMIN", "TENANTADMIN"])?;
+    state
+        .service
+        .delete(context.tenant_id, context.user_id, &key)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn health() -> impl IntoResponse {
+    Json(serde_json::json!({
+        "status": "UP",
+        "service": "configuration-service",
+        "port": 9393
+    }))
+}
+
+async fn ready() -> impl IntoResponse {
+    Json(serde_json::json!({"status": "READY"}))
+}
+
+async fn metrics() -> impl IntoResponse {
+    "# metrics are exported through metrics-exporter-prometheus\n"
+}
+
+pub async fn authentication_middleware(
+    mut request: Request,
+    next: Next,
+    public_key_pem: String,
+    issuer: String,
+    audience: String,
+    multi_tenant_enabled: bool,
+) -> Result<Response, AppError> {
+    if matches!(request.uri().path(), "/health" | "/ready" | "/metrics") {
+        return Ok(next.run(request).await);
+    }
+
+    let token = request
+        .headers()
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .ok_or(AppError::Unauthorized)?;
+
+    let mut validation = Validation::new(Algorithm::RS256);
+    validation.set_issuer(&[issuer]);
+    validation.set_audience(&[audience]);
+
+    let token_data = decode::<Claims>(
+        token,
+        &DecodingKey::from_rsa_pem(public_key_pem.as_bytes())
+            .map_err(|error| AppError::Internal(error.to_string()))?,
+        &validation,
+    )
+    .map_err(|_| AppError::Unauthorized)?;
+
+    let tenant_id = resolve_tenant_id(
+        request.headers(),
+        token_data.claims.tenant_id.as_deref(),
+        multi_tenant_enabled,
+    )?;
+
+    let locale = resolve_locale(request.headers());
+    let context = RequestContext {
+        user_id: Uuid::parse_str(&token_data.claims.sub).map_err(|_| AppError::Unauthorized)?,
+        tenant_id,
+        roles: token_data.claims.roles.into_iter().collect(),
+        locale,
+    };
+
+    request.extensions_mut().insert(context);
+    Ok(next.run(request).await)
+}
+
+fn resolve_tenant_id(
+    headers: &HeaderMap,
+    claim_tenant_id: Option<&str>,
+    enabled: bool,
+) -> Result<Uuid, AppError> {
+    let claim = claim_tenant_id.and_then(|value| Uuid::parse_str(value).ok());
+
+    if let Some(header) = headers.get("X-Tenant-ID") {
+        let header = header
+            .to_str()
+            .ok()
+            .and_then(|value| Uuid::parse_str(value).ok())
+            .ok_or(AppError::TenantNotResolved)?;
+        if claim.is_some_and(|claim| claim != header) {
+            return Err(AppError::Forbidden);
+        }
+        return Ok(header);
+    }
+
+    if let Some(claim) = claim {
+        return Ok(claim);
+    }
+
+    if enabled {
+        Err(AppError::TenantNotResolved)
+    } else {
+        Ok(Uuid::nil())
+    }
+}
+
+fn resolve_locale(headers: &HeaderMap) -> String {
+    let value = headers
+        .get(ACCEPT_LANGUAGE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("pt-BR")
+        .to_ascii_lowercase();
+
+    if value.starts_with("en") {
+        "en".to_string()
+    } else if value.starts_with("es") {
+        "es-MX".to_string()
+    } else {
+        "pt-BR".to_string()
+    }
+}
+
+fn authorize(context: &RequestContext, allowed: &[&str]) -> Result<(), AppError> {
+    if allowed.iter().any(|role| context.roles.contains(*role)) {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_tenant_id;
+    use crate::error::AppError;
+    use axum::http::{HeaderMap, HeaderValue};
+    use uuid::Uuid;
+
+    #[test]
+    fn rejeita_cabecalho_de_outro_espaco() {
+        let token_tenant = Uuid::new_v4();
+        let header_tenant = Uuid::new_v4();
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "X-Tenant-ID",
+            HeaderValue::from_str(&header_tenant.to_string()).expect("cabeçalho UUID"),
+        );
+
+        assert!(matches!(
+            resolve_tenant_id(&headers, Some(&token_tenant.to_string()), true),
+            Err(AppError::Forbidden)
+        ));
+    }
+}

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: configuration-service
+  namespace: pecai
+data:
+  KUBERNETES_NAMESPACE: accountant
+  JWT_ISSUER: http://iam-service:9191/realms/accountant
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: discovery-service
+  namespace: pecai
+data:
+  KUBERNETES_NAMESPACE: accountant
+  JWT_ISSUER: http://iam-service:9191/realms/accountant

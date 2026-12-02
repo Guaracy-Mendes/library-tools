@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pec.ai/schemas/notification/notification-events.v1.schema.json",
+  "title": "Notification service domain events",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["eventId", "eventName", "eventVersion", "aggregateId", "tenantId", "occurredAt", "producer", "payload"],
+      "properties": {
+        "eventId": { "type": "string", "format": "uuid" },
+        "eventName": { "const": "NotificationDelivered" },
+        "eventVersion": { "const": 1 },
+        "aggregateId": { "type": "string", "format": "uuid" },
+        "tenantId": { "type": "string", "format": "uuid" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "producer": { "const": "notification-service" },
+        "payload": {
+          "type": "object",
+          "required": ["messageId", "channel", "providerReference"],
+          "properties": {
+            "messageId": { "type": "string", "format": "uuid" },
+            "channel": { "enum": ["SMS", "EMAIL", "WHATSAPP"] },
+            "providerReference": { "type": "string" }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["eventId", "eventName", "eventVersion", "aggregateId", "tenantId", "occurredAt", "producer", "payload"],
+      "properties": {
+        "eventId": { "type": "string", "format": "uuid" },
+        "eventName": { "const": "NotificationFailed" },
+        "eventVersion": { "const": 1 },
+        "aggregateId": { "type": "string", "format": "uuid" },
+        "tenantId": { "type": "string", "format": "uuid" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "producer": { "const": "notification-service" },
+        "payload": {
+          "type": "object",
+          "required": ["messageId", "channel", "error"],
+          "properties": {
+            "messageId": { "type": "string", "format": "uuid" },
+            "channel": { "enum": ["SMS", "EMAIL", "WHATSAPP"] },
+            "error": { "type": "string" }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discovery-service
+  namespace: pecai
+  labels:
+    app.kubernetes.io/name: discovery-service
+    app.kubernetes.io/part-of: pecai
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discovery-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: discovery-service
+        app.kubernetes.io/part-of: pecai
+    spec:
+      serviceAccountName: discovery-service
+      enableServiceLinks: false
+      containers:
+        - name: discovery-service
+          image: localhost/pecai/discovery-service:1.0.0-a1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9494
+              name: http
+          envFrom:
+            - configMapRef:
+                name: discovery-service
+            - secretRef:
+                name: discovery-service
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true

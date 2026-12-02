@@ -1,0 +1,18 @@
+service:
+  started: "Discovery service started"
+discovery:
+  registered: "Service instance registered successfully"
+  found: "Service located successfully"
+  deregistered: "Service instance removed successfully"
+  not_found: "Service or instance not found"
+heartbeat:
+  healthy: "Service is healthy"
+  unhealthy: "Service is unhealthy"
+  circuit_open: "The service circuit breaker is open"
+authorization:
+  unauthorized: "Unauthenticated"
+  forbidden: "Access denied"
+tenant:
+  unresolved: "Tenant could not be resolved"
+validation:
+  invalid_service_name: "The service name is invalid"

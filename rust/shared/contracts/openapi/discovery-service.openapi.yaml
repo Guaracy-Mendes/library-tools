@@ -1,0 +1,292 @@
+openapi: 3.1.0
+info:
+  title: Peç.ai Discovery Service API
+  version: 1.0.0
+  description: Kubernetes-native service registration, CoreDNS lookup, and health verification.
+servers:
+  - url: http://localhost:9494
+security:
+  - bearerAuth: []
+paths:
+  /discovery/register:
+    post:
+      operationId: registerService
+      tags: [Discovery]
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterServiceRequest'
+      responses:
+        '201':
+          description: Service instance registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationEnvelope'
+        '400':
+          description: Invalid registration
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+  /discovery/lookup/{service_name}:
+    get:
+      operationId: lookupService
+      tags: [Discovery]
+      parameters:
+        - $ref: '#/components/parameters/ServiceName'
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Kubernetes Service, DNS, and endpoint information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookupEnvelope'
+        '404':
+          description: Service not found
+  /discovery/heartbeat/{service_name}:
+    post:
+      operationId: heartbeatService
+      tags: [Discovery]
+      parameters:
+        - $ref: '#/components/parameters/ServiceName'
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Heartbeat result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeartbeatEnvelope'
+        '503':
+          description: Circuit breaker open
+  /discovery/deregister/{service_name}/{instance_id}:
+    delete:
+      operationId: deregisterService
+      tags: [Discovery]
+      parameters:
+        - $ref: '#/components/parameters/ServiceName'
+        - name: instance_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Namespace'
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '204':
+          description: Service instance deregistered
+        '404':
+          description: Service instance not found
+  /health:
+    get:
+      security: []
+      operationId: health
+      responses:
+        '200':
+          description: Service health
+  /ready:
+    get:
+      security: []
+      operationId: readiness
+      responses:
+        '200':
+          description: Service readiness
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TenantId:
+      name: X-Tenant-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+    Namespace:
+      name: namespace
+      in: query
+      required: false
+      schema:
+        type: string
+        default: pecai
+    ServiceName:
+      name: service_name
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'
+  schemas:
+    RegisterServiceRequest:
+      type: object
+      required: [serviceName, instanceId, host, port]
+      properties:
+        serviceName:
+          type: string
+        instanceId:
+          type: string
+        namespace:
+          type: [string, 'null']
+        host:
+          type: string
+          description: IPv4 or IPv6 endpoint address.
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        protocol:
+          type: string
+          enum: [http, https]
+          default: http
+        healthPath:
+          type: string
+          default: /health
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+    RegistrationResult:
+      type: object
+      required: [serviceName, instanceId, namespace, dnsName, registeredAt, registrationId]
+      properties:
+        serviceName:
+          type: string
+        instanceId:
+          type: string
+        namespace:
+          type: string
+        dnsName:
+          type: string
+        registeredAt:
+          type: string
+          format: date-time
+        registrationId:
+          type: string
+          format: uuid
+    ServiceEndpoint:
+      type: object
+      required: [instanceId, host, port, ready, healthUrl, metadata]
+      properties:
+        instanceId:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        ready:
+          type: boolean
+        healthUrl:
+          type: string
+          format: uri
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+    ServiceLookup:
+      type: object
+      required:
+        - serviceName
+        - namespace
+        - dnsName
+        - endpoints
+        - resolvedAddresses
+        - discoveredAt
+      properties:
+        serviceName:
+          type: string
+        namespace:
+          type: string
+        dnsName:
+          type: string
+        clusterIp:
+          type: [string, 'null']
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceEndpoint'
+        resolvedAddresses:
+          type: array
+          items:
+            type: string
+        discoveredAt:
+          type: string
+          format: date-time
+    HeartbeatResult:
+      type: object
+      required:
+        - serviceName
+        - healthy
+        - checkedInstances
+        - healthyInstances
+        - failedInstances
+        - checkedAt
+      properties:
+        serviceName:
+          type: string
+        healthy:
+          type: boolean
+        checkedInstances:
+          type: integer
+        healthyInstances:
+          type: integer
+        failedInstances:
+          type: array
+          items:
+            type: string
+        checkedAt:
+          type: string
+          format: date-time
+    Meta:
+      type: object
+      required: [total, page, limit]
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+    RegistrationEnvelope:
+      type: object
+      required: [data, meta, errors]
+      properties:
+        data:
+          $ref: '#/components/schemas/RegistrationResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        errors:
+          type: array
+          items: {}
+    LookupEnvelope:
+      type: object
+      required: [data, meta, errors]
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceLookup'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        errors:
+          type: array
+          items: {}
+    HeartbeatEnvelope:
+      type: object
+      required: [data, meta, errors]
+      properties:
+        data:
+          $ref: '#/components/schemas/HeartbeatResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        errors:
+          type: array
+          items: {}

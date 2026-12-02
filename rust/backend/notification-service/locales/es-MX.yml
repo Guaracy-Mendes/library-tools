@@ -1,0 +1,13 @@
+service:
+  name: "Servicio de notificaciones"
+health:
+  up: "El servicio está disponible."
+notification:
+  queued: "Notificación agregada a la cola."
+  delivered: "Notificación entregada."
+  retrying: "Falla temporal. Se volverá a intentar en dos minutos."
+  failed: "No se pudo entregar la notificación después de tres intentos."
+errors:
+  unauthorized: "Acceso no autorizado."
+  rate_limited: "Se excedió el límite de solicitudes."
+  internal: "Error interno del servicio."

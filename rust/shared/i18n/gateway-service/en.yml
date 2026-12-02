@@ -1,0 +1,10 @@
+errors:
+  route_not_found: "No route was found for the request"
+  method_not_allowed: "The HTTP method is not allowed for this route"
+  authentication_required: "Authentication is required"
+  tenant_required: "The X-Tenant-ID header is required"
+  payload_too_large: "The request body exceeds the allowed limit"
+  circuit_open: "The destination service is temporarily unavailable"
+  upstream_timeout: "The destination service exceeded its timeout"
+  upstream_unavailable: "The destination service could not be reached"
+  internal: "Internal gateway error"

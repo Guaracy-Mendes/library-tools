@@ -1,0 +1,144 @@
+openapi: 3.1.0
+info:
+  title: Peç.ai IAM Service
+  version: 1.0.0
+  description: |
+    Keycloak-backed IAM BFF for users, roles, authorization resources,
+    token lifecycle, password recovery, social identity and tenant-aware access.
+servers:
+  - url: http://localhost:9191
+tags:
+  - name: Auth
+  - name: IAM
+  - name: Operations
+paths:
+  /auth/users:
+    post:
+      tags: [Auth]
+      operationId: registerUser
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /auth/users/{id}/password:
+    put:
+      tags: [Auth]
+      operationId: requestPasswordReset
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '202': { description: Accepted }
+  /auth/change-password:
+    put:
+      tags: [Auth]
+      operationId: changePassword
+      responses:
+        '204': { description: Password changed }
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      responses:
+        '200': { description: Keycloak access and refresh token }
+        '429': { description: Three login attempts per minute exceeded }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refresh
+      responses:
+        '200': { description: Rotated Keycloak tokens }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      responses:
+        '204': { description: Logged out }
+  /iam/users:
+    get:
+      tags: [IAM]
+      operationId: listUsers
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: User list }
+    post:
+      tags: [IAM]
+      operationId: createIamUser
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /iam/users/{id}:
+    delete:
+      tags: [IAM]
+      operationId: deleteUser
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+  /iam/roles:
+    post:
+      tags: [IAM]
+      operationId: createRole
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /iam/role/{name}:
+    delete:
+      tags: [IAM]
+      operationId: deleteRole
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Deleted }
+  /iam/resources:
+    post:
+      tags: [IAM]
+      operationId: createResource
+      description: Creates a Keycloak authorization resource and automatically grants ADMIN.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created and ADMIN assigned }
+  /iam/resource/{id}:
+    delete:
+      tags: [IAM]
+      operationId: deleteResource
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Deleted }
+  /iam/resources/assign:
+    post:
+      tags: [IAM]
+      operationId: assignResources
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Assigned }
+  /iam/users/assign-role:
+    post:
+      tags: [IAM]
+      operationId: assignUserRole
+      description: The SYSTEM role can only be assigned to the user named SYSTEM.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Assigned }
+  /health:
+    get:
+      tags: [Operations]
+      operationId: health
+      responses:
+        '200': { description: Healthy }
+        '503': { description: Degraded }
+  /metrics:
+    get:
+      tags: [Operations]
+      operationId: metrics
+      responses:
+        '200': { description: Prometheus metrics }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

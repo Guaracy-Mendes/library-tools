@@ -1,0 +1,15 @@
+error:
+  unauthorized: "Se requiere autenticación o el token no es válido."
+  forbidden: "No tiene permiso para realizar esta operación."
+  not-found: "No se encontró el recurso solicitado."
+  conflict: "La operación entra en conflicto con un recurso existente."
+  validation: "Los datos proporcionados no son válidos."
+  rate-limited: "Demasiados intentos. Espere antes de volver a intentarlo."
+  upstream-unavailable: "El proveedor de identidad no está disponible temporalmente."
+  upstream: "Falló la comunicación con el proveedor de identidad."
+  database: "No se pudo acceder al almacenamiento de identidad."
+  internal: "El servicio de identidad falló internamente."
+message:
+  user-created: "Usuario creado correctamente."
+  password-reset-requested: "Se solicitó la recuperación de contraseña."
+  password-changed: "Contraseña actualizada correctamente."

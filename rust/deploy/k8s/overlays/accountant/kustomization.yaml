@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: accountant
+resources:
+  - namespace.yaml
+  - ../../configuration-service
+  - ../../discovery-service
+  - ../../gateway-service
+  - ../../iam-service
+  - ../../notification-service
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: accountant
+    includeSelectors: false
+images:
+  - name: localhost/pecai/configuration-service
+    newName: localhost/accountant/configuration-service
+    digest: sha256:22f3da9fce30b07fe69ee08bd169c5dbeee7587c4e97ae2abee6dbf71c4ed844
+  - name: localhost/pecai/discovery-service
+    newName: localhost/accountant/discovery-service
+    digest: sha256:42f74e40ae1021ce84189bbec4af26b13538800f6c6b06a93143162286d9f872
+  - name: localhost/pecai/gateway-service
+    newName: localhost/accountant/gateway-service
+    digest: sha256:71299ccc49ab6bf8b0254eaf36c76ef89c7425234e798b188344b73cf261e109
+  - name: localhost/pecai/iam-service
+    newName: localhost/accountant/iam-service
+    digest: sha256:92ca2eddd7d2f8ff323fad238d90b452b861dfdfedc207217a161872928e275f
+  - name: localhost/pecai/keycloak
+    newName: localhost/accountant/keycloak
+    newTag: 26.5.0
+  - name: localhost/pecai/notification-service
+    newName: localhost/accountant/notification-service
+    digest: sha256:ef7c379a0215b83148679beba57d061c9263fefc33936de8f195c3e35cf00505
+patches:
+  - path: patch-configuracao.yaml
+  - path: patch-gateway.yaml
+  - path: patch-iam.yaml
+  - path: patch-network-policy.yaml

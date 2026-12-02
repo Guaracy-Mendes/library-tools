@@ -1,0 +1,16 @@
+service:
+  started: "Serviço de configuração iniciado"
+configuration:
+  created: "Configuração armazenada com sucesso"
+  fetched: "Configuração obtida com sucesso"
+  deleted: "Configuração removida com sucesso"
+  not_found: "Configuração não encontrada"
+  invalid_ciphertext: "O valor criptografado informado é inválido"
+authorization:
+  unauthorized: "Não autenticado"
+  forbidden: "Acesso negado"
+tenant:
+  unresolved: "Não foi possível resolver o tenant"
+kubernetes:
+  synchronized: "Configuração sincronizada com o Kubernetes"
+  failed: "Falha ao sincronizar configuração com o Kubernetes"

@@ -1,0 +1,18 @@
+service:
+  started: "Serviço de descoberta iniciado"
+discovery:
+  registered: "Instância registrada com sucesso"
+  found: "Serviço localizado com sucesso"
+  deregistered: "Instância removida com sucesso"
+  not_found: "Serviço ou instância não encontrado"
+heartbeat:
+  healthy: "Serviço está saudável"
+  unhealthy: "Serviço não está saudável"
+  circuit_open: "O circuit breaker do serviço está aberto"
+authorization:
+  unauthorized: "Não autenticado"
+  forbidden: "Acesso negado"
+tenant:
+  unresolved: "Não foi possível resolver o tenant"
+validation:
+  invalid_service_name: "O nome do serviço é inválido"

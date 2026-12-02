@@ -1,0 +1,16 @@
+service:
+  started: "Configuration service started"
+configuration:
+  created: "Configuration stored successfully"
+  fetched: "Configuration fetched successfully"
+  deleted: "Configuration removed successfully"
+  not_found: "Configuration not found"
+  invalid_ciphertext: "The supplied encrypted value is invalid"
+authorization:
+  unauthorized: "Unauthenticated"
+  forbidden: "Access denied"
+tenant:
+  unresolved: "Tenant could not be resolved"
+kubernetes:
+  synchronized: "Configuration synchronized with Kubernetes"
+  failed: "Failed to synchronize configuration with Kubernetes"

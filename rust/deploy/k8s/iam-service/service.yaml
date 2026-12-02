@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: iam-service
+  namespace: pecai
+  labels:
+    app.kubernetes.io/name: iam-service
+    app.kubernetes.io/part-of: pecai
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: iam-service
+  ports:
+    - name: http
+      port: 9191
+      targetPort: 9191

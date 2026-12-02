@@ -87,7 +87,7 @@ async fn run_message_consumer(state: SharedState) -> AppResult<()> {
                 message.id,
                 "notification-service.messageConsumer",
                 attempt as i32,
-                &payload,
+                &crate::domain::notification::storable_payload(&payload),
             )
             .await?;
 

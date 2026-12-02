@@ -97,7 +97,7 @@ impl MessageDispatcher {
                         "ERROR",
                         message.correlation_id,
                         serde_json::json!({
-                            "message": message,
+                            "message": message.storable(),
                             "attempt": attempt,
                             "error": error_text,
                             "status": DeliveryStatus::Failed.as_str(),

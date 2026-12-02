@@ -35,6 +35,10 @@ pub struct Settings {
     pub max_request_body_bytes: usize,
     #[arg(long, env = "TRUST_X_FORWARDED_FOR", default_value_t = false)]
     pub trust_x_forwarded_for: bool,
+    /// Prefix for the gateway's own /health, /ready and /metrics (empty keeps them at the root), so they do not
+    /// shadow an upstream's endpoints of the same name behind a catch-all route.
+    #[arg(long, env = "OPERATIONAL_PATH_PREFIX", default_value = "")]
+    pub operational_path_prefix: String,
     #[arg(long, env = "ADMIN_API_KEY")]
     pub admin_api_key: String,
     #[arg(

@@ -23,10 +23,15 @@ use tower_http::{
 
 pub fn router(state: AppState) -> Router {
     let request_id = http::header::HeaderName::from_static("x-request-id");
+    let prefix = state
+        .settings
+        .operational_path_prefix
+        .trim_end_matches('/')
+        .to_owned();
     Router::new()
-        .route("/health", get(health))
-        .route("/ready", get(ready))
-        .route("/metrics", get(metrics))
+        .route(&format!("{prefix}/health"), get(health))
+        .route(&format!("{prefix}/ready"), get(ready))
+        .route(&format!("{prefix}/metrics"), get(metrics))
         .route("/gateway/routes", get(list_routes).post(reload_routes))
         .route("/gateway/cache", delete(clear_cache))
         .fallback(proxy)

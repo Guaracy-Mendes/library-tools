@@ -34,6 +34,28 @@ pub struct GatewayRoute {
     pub response_headers: BTreeMap<String, String>,
     #[serde(default)]
     pub remove_request_headers: Vec<String>,
+    #[serde(default)]
+    pub circuit: CircuitPolicy,
+}
+
+/// Transport failures (connect errors, timeouts) always count toward opening the circuit. Upstream 5xx responses
+/// count too unless `countServerErrors` is false, for upstreams whose 5xx is a deliberate answer (for example a
+/// degraded readiness 503) rather than a sign the upstream is down.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CircuitPolicy {
+    #[serde(default = "count_server_errors")]
+    pub count_server_errors: bool,
+}
+impl Default for CircuitPolicy {
+    fn default() -> Self {
+        Self {
+            count_server_errors: true,
+        }
+    }
+}
+fn count_server_errors() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
@@ -188,5 +210,7 @@ impl GatewayRoute {
 }
 
 fn matches_prefix(path: &str, prefix: &str) -> bool {
-    path == prefix || (path.starts_with(prefix) && path.as_bytes().get(prefix.len()) == Some(&b'/'))
+    prefix == "/"
+        || path == prefix
+        || (path.starts_with(prefix) && path.as_bytes().get(prefix.len()) == Some(&b'/'))
 }

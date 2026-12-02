@@ -1,5 +1,5 @@
 use gateway_service::domain::route::{
-    AuthenticationMode, CachePolicy, GatewayRoute, RetryPolicy, RouteTable,
+    AuthenticationMode, CachePolicy, CircuitPolicy, GatewayRoute, RetryPolicy, RouteTable,
 };
 use http::Method;
 use std::collections::BTreeMap;
@@ -19,6 +19,7 @@ fn route(id: &str, prefix: &str) -> GatewayRoute {
         request_headers: BTreeMap::new(),
         response_headers: BTreeMap::new(),
         remove_request_headers: vec![],
+        circuit: CircuitPolicy::default(),
     }
 }
 
@@ -44,4 +45,26 @@ fn rewrites_path_and_query() {
         route("catalog", "/api/catalog").rewrite("/api/catalog/products?page=2"),
         "/api/products?page=2"
     );
+}
+
+#[test]
+fn root_prefix_is_a_catch_all_after_specific_routes() {
+    let mut table = RouteTable {
+        routes: vec![route("everything", "/"), route("catalog", "/api/catalog")],
+    };
+    table.validate().unwrap();
+    assert_eq!(table.find("/api/catalog/x", &Method::GET).unwrap().id, "catalog");
+    assert_eq!(table.find("/auth/customer/login", &Method::GET).unwrap().id, "everything");
+    assert_eq!(table.find("/", &Method::GET).unwrap().id, "everything");
+}
+
+#[test]
+fn circuit_counts_server_errors_unless_disabled() {
+    assert!(CircuitPolicy::default().count_server_errors);
+    let table: RouteTable = serde_yaml::from_str(
+        "routes:\n  - id: app\n    pathPrefix: /\n    upstream: http://127.0.0.1:4190\n    circuit: { countServerErrors: false }\n  - id: other\n    pathPrefix: /other\n    upstream: http://127.0.0.1:4191\n",
+    )
+    .unwrap();
+    assert!(!table.routes[0].circuit.count_server_errors);
+    assert!(table.routes[1].circuit.count_server_errors, "omitted keeps the library default");
 }

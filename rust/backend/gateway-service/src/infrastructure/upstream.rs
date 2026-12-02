@@ -42,6 +42,8 @@ impl UpstreamClient {
             .connect_timeout(settings.connect_timeout())
             .timeout(settings.upstream_timeout())
             .http2_adaptive_window(true)
+            // Redirects are returned to the client unchanged (OIDC hand-offs, BFF navigation).
+            .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|e| GatewayError::Internal(e.to_string()))?;
         Ok(Self {
@@ -116,7 +118,7 @@ impl UpstreamClient {
                         .await
                         .map_err(|e| GatewayError::UpstreamUnavailable(e.to_string()))?
                         .to_vec();
-                    if status.is_server_error() {
+                    if status.is_server_error() && route.circuit.count_server_errors {
                         self.failure(&route.id);
                     } else {
                         self.success(&route.id);
@@ -181,6 +183,7 @@ fn forward_header(name: &str, route: &GatewayRoute) -> bool {
     !hop_header(name)
         && !name.eq_ignore_ascii_case("host")
         && !name.eq_ignore_ascii_case("content-length")
+        && !name.eq_ignore_ascii_case("x-forwarded-for")
         && !route
             .remove_request_headers
             .iter()

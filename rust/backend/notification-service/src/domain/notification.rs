@@ -43,6 +43,36 @@ pub struct NotificationMessage {
     pub created_at: DateTime<Utc>,
 }
 
+/// A message whose `metadata.sensitive` is `true` (for example a one-time code) is delivered normally, but every copy
+/// the service stores (inbox payload, failure log) has its `body` and `subject` replaced, so the secret exists only in
+/// transit and at the provider.
+pub const REDACTED: &str = "[redacted: sensitive]";
+
+pub fn storable_payload(payload: &Value) -> Value {
+    let sensitive = payload
+        .get("metadata")
+        .and_then(|m| m.get("sensitive"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if !sensitive {
+        return payload.clone();
+    }
+    let mut copy = payload.clone();
+    if let Some(object) = copy.as_object_mut() {
+        object.insert("body".to_owned(), Value::String(REDACTED.to_owned()));
+        if object.get("subject").is_some_and(|s| !s.is_null()) {
+            object.insert("subject".to_owned(), Value::String(REDACTED.to_owned()));
+        }
+    }
+    copy
+}
+
+impl NotificationMessage {
+    pub fn storable(&self) -> Value {
+        storable_payload(&serde_json::to_value(self).unwrap_or(Value::Null))
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LoggingMessage {
@@ -113,4 +143,23 @@ pub struct DeliveryView {
     pub last_error: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn sensitive_messages_are_stored_without_body_or_subject() {
+        let payload = json!({"body":"Code 123456","subject":"Your code","metadata":{"sensitive":true}});
+        let stored = storable_payload(&payload);
+        assert_eq!(stored["body"], REDACTED);
+        assert_eq!(stored["subject"], REDACTED);
+        assert_eq!(stored["metadata"]["sensitive"], true);
+        let ordinary = json!({"body":"Hello","metadata":{}});
+        assert_eq!(storable_payload(&ordinary), ordinary, "default behaviour is unchanged");
+        let no_subject = json!({"body":"x","subject":null,"metadata":{"sensitive":true}});
+        assert!(storable_payload(&no_subject)["subject"].is_null());
+    }
 }

@@ -152,13 +152,18 @@ mod tests {
 
     #[test]
     fn sensitive_messages_are_stored_without_body_or_subject() {
-        let payload = json!({"body":"Code 123456","subject":"Your code","metadata":{"sensitive":true}});
+        let payload =
+            json!({"body":"Code 123456","subject":"Your code","metadata":{"sensitive":true}});
         let stored = storable_payload(&payload);
         assert_eq!(stored["body"], REDACTED);
         assert_eq!(stored["subject"], REDACTED);
         assert_eq!(stored["metadata"]["sensitive"], true);
         let ordinary = json!({"body":"Hello","metadata":{}});
-        assert_eq!(storable_payload(&ordinary), ordinary, "default behaviour is unchanged");
+        assert_eq!(
+            storable_payload(&ordinary),
+            ordinary,
+            "default behaviour is unchanged"
+        );
         let no_subject = json!({"body":"x","subject":null,"metadata":{"sensitive":true}});
         assert!(storable_payload(&no_subject)["subject"].is_null());
     }

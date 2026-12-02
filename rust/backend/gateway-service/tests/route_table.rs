@@ -53,8 +53,14 @@ fn root_prefix_is_a_catch_all_after_specific_routes() {
         routes: vec![route("everything", "/"), route("catalog", "/api/catalog")],
     };
     table.validate().unwrap();
-    assert_eq!(table.find("/api/catalog/x", &Method::GET).unwrap().id, "catalog");
-    assert_eq!(table.find("/auth/customer/login", &Method::GET).unwrap().id, "everything");
+    assert_eq!(
+        table.find("/api/catalog/x", &Method::GET).unwrap().id,
+        "catalog"
+    );
+    assert_eq!(
+        table.find("/auth/customer/login", &Method::GET).unwrap().id,
+        "everything"
+    );
     assert_eq!(table.find("/", &Method::GET).unwrap().id, "everything");
 }
 
@@ -66,5 +72,8 @@ fn circuit_counts_server_errors_unless_disabled() {
     )
     .unwrap();
     assert!(!table.routes[0].circuit.count_server_errors);
-    assert!(table.routes[1].circuit.count_server_errors, "omitted keeps the library default");
+    assert!(
+        table.routes[1].circuit.count_server_errors,
+        "omitted keeps the library default"
+    );
 }

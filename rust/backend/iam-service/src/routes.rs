@@ -32,10 +32,15 @@ use crate::{
 };
 
 pub fn router(state: AppState) -> Router {
-    operational_router(state.clone())
-        .merge(auth_router(state.clone()))
-        .merge(management_router(state.clone()))
-        .fallback(axum::routing::any(proxy_keycloak).with_state(state))
+    let exposure = crate::exposure::current();
+    let mut router = operational_router(state.clone());
+    if exposure.password_login {
+        router = router.merge(auth_router(state.clone()));
+    }
+    if exposure.management_api {
+        router = router.merge(management_router(state.clone()));
+    }
+    router.fallback(axum::routing::any(proxy_keycloak).with_state(state))
 }
 
 pub fn operational_router(state: AppState) -> Router {

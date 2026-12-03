@@ -266,4 +266,18 @@ mod tests {
             Err(AppError::Forbidden)
         ));
     }
+
+    /// Cada serviço é compilado sozinho na sua imagem: sem um provedor criptográfico habilitado no próprio pacote, o
+    /// jsonwebtoken entra em pânico na primeira verificação em vez de recusar o token.
+    #[test]
+    fn recusa_assinatura_invalida_sem_panico() {
+        use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
+        const CHAVE_PUBLICA: &str = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAssYReTJaOLx1NcuD+KZp\nfBurunH1/8aN2KQczDMOMRJzBx3/6/RzzhTESbDGS9A9KgSlpjHruz3yWJIDbO58\nc+oSBjgvWaOG5SjnO/HLbVyeuSJfSmq3r+BKYkcc2tHxNWsBKCfxldeNy2yRu31U\nDQhMOv4sVyHyZuHDzGnDEQ9a3gKeXbkG34vIvyoqpg2QufyPAyuFXydRqgkQKI0F\nb9eF7a4cC+JyYsdSjfxpTkhijOrxBg1L6paRas1rEnWY3QLq4fkLXoJ94SA9e1Xo\nr5vLA3we2TZJ5NPAMJ+5pP6I+CMudCu4OZ1iqdwK0ahJvy6cNXx00L2pya8teqiN\niQIDAQAB\n-----END PUBLIC KEY-----";
+        // Cabeçalho RS256, declarações mínimas e uma assinatura que não confere.
+        let token = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ4IiwiZXhwIjo0MTAyNDQ0ODAwfQ.c2lnbmF0dXJh";
+        let chave = DecodingKey::from_rsa_pem(CHAVE_PUBLICA.as_bytes()).expect("chave pública RSA");
+        let resultado =
+            decode::<serde_json::Value>(token, &chave, &Validation::new(Algorithm::RS256));
+        assert!(resultado.is_err());
+    }
 }

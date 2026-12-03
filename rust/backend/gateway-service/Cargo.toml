@@ -21,7 +21,7 @@ clap.workspace = true
 dashmap.workspace = true
 futures = "0.3"
 http.workspace = true
-jsonwebtoken.workspace = true
+jsonwebtoken = { workspace = true, features = ["rust_crypto"] }
 metrics.workspace = true
 metrics-exporter-prometheus.workspace = true
 moka = { version = "0.12", features = ["future"] }

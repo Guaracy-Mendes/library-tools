@@ -19,6 +19,10 @@ use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // Without an explicit provider, the first Kubernetes API call panics: two rustls providers are linked.
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .map_err(|_| anyhow::anyhow!("a rustls crypto provider was already installed"))?;
     tracing_subscriber::fmt()
         .json()
         .with_env_filter(EnvFilter::from_default_env())

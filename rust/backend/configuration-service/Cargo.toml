@@ -20,7 +20,10 @@ base64 = "0.22"
 chrono.workspace = true
 clap.workspace = true
 http.workspace = true
-jsonwebtoken.workspace = true
+jsonwebtoken = { workspace = true, features = ["rust_crypto"] }
+# The Kubernetes client builds its TLS configuration from the process-wide rustls provider; both ring (sqlx) and
+# aws-lc-rs (reqwest) are linked, so main() installs one explicitly.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 kube = { version = "4.0.0", features = ["client", "runtime", "rustls-tls"] }
 k8s-openapi = { version = "0.28", features = ["v1_32"] }
 metrics-exporter-prometheus.workspace = true

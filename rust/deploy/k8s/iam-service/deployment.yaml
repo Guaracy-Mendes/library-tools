@@ -34,6 +34,8 @@ spec:
 
         - name: keycloak
           image: localhost/pecai/keycloak:26.5.0
+          securityContext:
+            allowPrivilegeEscalation: false
           args: [start, --optimized, --config-file=/opt/keycloak/conf/keycloak.conf]
           ports:
             - { name: keycloak, containerPort: 8080 }
@@ -106,6 +108,11 @@ spec:
           resources:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities: { drop: [ALL] }
 
       volumes:
         - name: postgres-data

@@ -106,7 +106,13 @@ impl Settings {
     }
 
     pub fn internal_token_matches(&self, candidate: &str) -> bool {
-        self.http_internal_token.expose_secret() == candidate
+        // Constant-time, so the token cannot be recovered by timing the comparison.
+        let expected = self.http_internal_token.expose_secret().as_bytes();
+        !expected.is_empty()
+            && bool::from(subtle::ConstantTimeEq::ct_eq(
+                candidate.as_bytes(),
+                expected,
+            ))
     }
 }
 

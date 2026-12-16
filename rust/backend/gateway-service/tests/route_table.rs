@@ -77,3 +77,22 @@ fn circuit_counts_server_errors_unless_disabled() {
         "omitted keeps the library default"
     );
 }
+
+#[test]
+fn authenticated_cached_routes_always_vary_by_credential() {
+    let mut cached = route("catalog", "/api/catalog");
+    cached.cache.enabled = true;
+    cached.cache.vary_headers = vec!["accept".into()];
+    let mut public = route("public", "/public");
+    public.authentication = AuthenticationMode::None;
+    public.cache.enabled = true;
+    public.cache.vary_headers = vec!["accept".into()];
+    let mut table = RouteTable {
+        routes: vec![cached, public],
+    };
+    table.validate().unwrap();
+    let find = |id: &str| table.routes.iter().find(|r| r.id == id).unwrap();
+    let varies = |id: &str| find(id).cache.vary_headers.iter().any(|h| h == "authorization");
+    assert!(varies("catalog"));
+    assert!(!varies("public"));
+}

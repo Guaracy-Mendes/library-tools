@@ -6,6 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+subtle = { workspace = true }
 anyhow.workspace = true
 async-trait = "0.1.89"
 axum.workspace = true

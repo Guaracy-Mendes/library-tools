@@ -6,7 +6,7 @@ NETWORK_NAME="pecai"
 
 podman network exists "$NETWORK_NAME" || podman network create "$NETWORK_NAME"
 podman pod exists "$POD_NAME" && podman pod rm -f "$POD_NAME"
-podman pod create --name "$POD_NAME" --network "$NETWORK_NAME" -p 9494:9494
+podman pod create --name "$POD_NAME" --network "$NETWORK_NAME" -p 127.0.0.1:9494:9494
 
 cat >&2 <<'NOTICE'
 The local Podman container can expose /health and validate HTTP behavior, but

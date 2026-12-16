@@ -8,11 +8,11 @@ POD_NAME=iam-service
 KEYCLOAK_VERSION="${KEYCLOAK_VERSION:-26.5.0}"
 
 podman pod exists "$POD_NAME" && podman pod rm -f "$POD_NAME"
-podman pod create --name "$POD_NAME" -p 9191:9191
+podman pod create --name "$POD_NAME" -p 127.0.0.1:9191:9191
 
 podman run -d --pod "$POD_NAME" --name postgres \
   -e POSTGRES_USER=keycloak \
-  -e POSTGRES_PASSWORD=password \
+  -e POSTGRES_PASSWORD="${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}" \
   -e POSTGRES_DB=keycloak \
   -v iam-service-postgres:/var/lib/postgresql/data \
   docker.io/library/postgres:17-alpine
@@ -26,8 +26,8 @@ podman build -t "localhost/pecai/keycloak:$KEYCLOAK_VERSION" \
   -f "$SERVICE_DIR/Containerfile.keycloak" "$PEC_ROOT"
 
 podman run -d --pod "$POD_NAME" --name keycloak \
-  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
-  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME="${KC_ADMIN_USER:-admin}" \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD="${KC_ADMIN_PASSWORD:?set KC_ADMIN_PASSWORD}" \
   "localhost/pecai/keycloak:$KEYCLOAK_VERSION"
 
 podman build -t localhost/pecai/iam-service:latest \
@@ -35,7 +35,7 @@ podman build -t localhost/pecai/iam-service:latest \
 
 podman run -d --pod "$POD_NAME" --name iam-service \
   --env-file "$SERVICE_DIR/.env.example" \
-  -e DATABASE_URL=postgres://keycloak:password@127.0.0.1:5432/keycloak \
+  -e DATABASE_URL=postgres://keycloak:${POSTGRES_PASSWORD}@127.0.0.1:5432/keycloak \
   -e KEYCLOAK_INTERNAL_URL=http://127.0.0.1:8080 \
   localhost/pecai/iam-service:latest
 

@@ -135,8 +135,20 @@ impl RouteTable {
         }
         self.routes
             .sort_by_key(|route| std::cmp::Reverse(route.path_prefix.len()));
-        for route in &self.routes {
+        for route in &mut self.routes {
             route.validate()?;
+            // A cached answer must never be served to a different caller: key every authenticated route's cache
+            // by the credential, whatever varyHeaders the configuration lists.
+            if route.cache.enabled
+                && !matches!(route.authentication, AuthenticationMode::None)
+                && !route
+                    .cache
+                    .vary_headers
+                    .iter()
+                    .any(|h| h.eq_ignore_ascii_case("authorization"))
+            {
+                route.cache.vary_headers.push("authorization".into());
+            }
         }
         Ok(())
     }

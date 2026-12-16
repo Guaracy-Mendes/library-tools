@@ -88,11 +88,16 @@ async fn clear_cache(State(state): State<AppState>, headers: HeaderMap) -> Respo
     StatusCode::NO_CONTENT.into_response()
 }
 fn admin(state: &AppState, headers: &HeaderMap) -> Result<(), GatewayError> {
-    if headers
+    // Constant-time comparison so the key cannot be recovered by timing; an empty configured key never matches.
+    let configured = state.settings.admin_api_key.as_bytes();
+    let matches = headers
         .get("x-gateway-admin-key")
-        .and_then(|v| v.to_str().ok())
-        == Some(state.settings.admin_api_key.as_str())
-    {
+        .map(|v| v.as_bytes())
+        .is_some_and(|candidate| {
+            !configured.is_empty()
+                && bool::from(subtle::ConstantTimeEq::ct_eq(candidate, configured))
+        });
+    if matches {
         Ok(())
     } else {
         Err(GatewayError::AuthenticationRequired)
